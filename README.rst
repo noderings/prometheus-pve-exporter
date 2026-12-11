@@ -55,6 +55,8 @@ Usage
                         [--collector.config | --no-collector.config]
                         [--collector.replication | --no-collector.replication]
                         [--collector.subscription | --no-collector.subscription]
+                        [--collector.credentials | --no-collector.credentials]
+                        [--credentials.required-privileges REQUIRED_PRIVILEGES]
                         [--collector.pve-api-metrics | --no-collector.pve-api-metrics]
                         [--collector.target-metrics | --no-collector.target-metrics]
                         [--config.file CONFIG_FILE]
@@ -297,6 +299,28 @@ Here's an example of the metrics exported.
     # HELP pve_replication_info Proxmox vm replication info
     # TYPE pve_replication_info gauge
     pve_replication_info{guest="qemu/1",id="1-0",source="node/proxmox1",target="node/proxmox2",type="local"} 1.0
+
+Credential checks
+~~~~~~~~~~~~~~~~~
+
+With ``--collector.credentials`` (off by default), each cluster scrape also
+checks the exporter's own API token: that Proxmox accepts it
+(``GET /version``) and that it holds every required privilege
+(``GET /access/permissions``). Value ``1`` is ok, ``0`` a failure, ``-1``
+unknown (rate limited or unreachable). The token never appears in labels or
+logs. If Proxmox rejects the token, the scrape returns only these series
+instead of failing.
+
+A privilege counts as granted on ``/`` or under the paths it is used on
+(``/vms``, ``/storage``, ``/pool``, ``/sdn``, ``/nodes``). ``SDN.Use`` is
+only required on Proxmox VE 8 and later. Override the list with
+``--credentials.required-privileges`` or ``PVE_REQUIRED_PRIVILEGES``.
+
+.. code:: shell
+
+    pve_credential_check{check="api_token",reason="ok"} 1.0
+    pve_credential_check{check="privileges",reason="missing"} 0.0
+    pve_credential_missing_privilege{privilege="SDN.Use"} 1.0
 
 Authentication
 --------------
