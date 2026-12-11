@@ -15,6 +15,10 @@ from pve_exporter.collector.cluster import (
     ClusterInfoCollector,
     BackupInfoCollector
 )
+from pve_exporter.collector.credentials import (
+    CredentialChecker,
+    CredentialCollector,
+)
 from pve_exporter.collector.node import (
     NodeConfigCollector,
     NodeReplicationCollector,
@@ -30,8 +34,10 @@ CollectorsOptions = collections.namedtuple('CollectorsOptions', [
     'resources',
     'backup_info',
     'config',
-    'replication'
-])
+    'replication',
+    'credentials',
+    'required_privileges',
+], defaults=(False, None))
 
 
 def collect_pve(config, host, cluster, node, options: CollectorsOptions):
@@ -40,6 +46,14 @@ def collect_pve(config, host, cluster, node, options: CollectorsOptions):
     pve = ProxmoxAPI(host, **config)
 
     registry = CollectorRegistry()
+    if cluster and options.credentials:
+        checker = CredentialChecker(pve, options.required_privileges).run()
+        registry.register(CredentialCollector(checker))
+        if checker.token_rejected:
+            # Every other collector would fail on the same rejected token and
+            # turn the scrape into an HTTP 500. Report the credential result
+            # alone so the reason is visible.
+            return generate_latest(registry)
     if cluster and options.status:
         registry.register(StatusCollector(pve))
     if cluster and options.resources:

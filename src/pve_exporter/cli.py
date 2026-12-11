@@ -11,6 +11,7 @@ from pve_exporter.http import start_http_server
 from pve_exporter.config import config_from_yaml
 from pve_exporter.config import config_from_env
 from pve_exporter.collector import CollectorsOptions
+from pve_exporter.collector.credentials import parse_required_privileges
 
 
 def main():
@@ -38,6 +39,15 @@ def main():
     clusterflags.add_argument('--collector.resources', dest='collector_resources',
                               action=BooleanOptionalAction, default=True,
                               help='Exposes PVE resources info')
+    clusterflags.add_argument('--collector.credentials', dest='collector_credentials',
+                              action=BooleanOptionalAction, default=False,
+                              help=('Checks that the API token is accepted and has the '
+                                    'required privileges (pve_credential_check)'))
+    clusterflags.add_argument('--credentials.required-privileges',
+                              dest='required_privileges',
+                              default=os.environ.get('PVE_REQUIRED_PRIVILEGES'),
+                              help=('Comma separated privileges the token must have '
+                                    '(default: the NodeRings set; env PVE_REQUIRED_PRIVILEGES)'))
     clusterflags.add_argument('--collector.backup-info', dest='collector_backup_info',
                               action=BooleanOptionalAction, default=True,
                               help=('Exposes information about guests which are not '
@@ -94,7 +104,9 @@ def main():
         resources=params.collector_resources,
         backup_info=params.collector_backup_info,
         config=params.collector_config,
-        replication=params.collector_replication
+        replication=params.collector_replication,
+        credentials=params.collector_credentials,
+        required_privileges=parse_required_privileges(params.required_privileges)
     )
     scrape_metrics.API_METRICS_ENABLED = params.api_metrics_enabled
     scrape_metrics.TARGET_METRICS_ENABLED = params.target_metrics_enabled
