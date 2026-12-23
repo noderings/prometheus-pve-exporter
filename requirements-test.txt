@@ -1,2 +1,2 @@
-pylint
-pyflakes
+pylint==4.2.1
+pyflakes==4.1.0

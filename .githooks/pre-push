@@ -1,0 +1,3 @@
+#!/bin/sh
+# Lint before pushing. Enable with: make hooks
+exec make lint
